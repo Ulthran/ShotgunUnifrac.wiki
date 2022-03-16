@@ -32,7 +32,7 @@ pip install .
 To download genomes from NCBI, extract genes from them, and merge those into a file per gene (which the input for the tree building part of the pipeline), we can run:
 
 ```
-genetools data/EX_TXIDS.txt -f data/EX_GENES.txt -m --write_config --remove-temp
+genetools data/EX_TXIDS.txt -f data/EX_GENES.txt -m --write_config --remove_temp
 ```
 
 where the `-f` option extracts each gene from the downloaded genomes, the `-m` option merges those into one file per gene, and the `--write-config` option outputs a config file for snakemake to build trees with. The `--remove-temp` flag removes any non-output files. Now we should have config.yml and run_assembly.txt (under output and data, respectively) and they should look something like this:
