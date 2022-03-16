@@ -65,7 +65,7 @@ Once these are created, we can run the second half of the pipeline and generate 
 
 ```
 cd ../..                    <-- this should bring us to the base ShotgunUnifrac directory
-mv -r workflow/scripts/output/merged-sequences merged-sequences
+mv workflow/scripts/output/merged-sequences merged-sequences
 mv workflow/scripts/output/config.yml .
 ```
 
