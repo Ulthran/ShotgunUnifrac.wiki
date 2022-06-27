@@ -1,82 +1,43 @@
-In this example we'll be building two trees using the `secE` and `secG` genes for ten bacterial species. After cloning this repo onto our local machine and navigating to its directory, we need to install the prerequisite programs for running this pipeline (`conda` and `snakemake`, you can follow the guides linked in the README to do this). Next, we need two files to input to the pipeline, a list of taxon ids representing our bacterial species and a list of genes to build trees from. You can put these files anywhere, I usually put them in `workflow/scripts/data`, and they should look like this:
+In this example we'll be building a phylogenetic tree for Escherichia coli, Buchnera aphidicola, Cellulomonas gilvus, Dictyoglomus thermophilum, and Methanobrevibacter smithii (a randomly selected group of gut bacteria plus Methanobrevibacter smithii as an outgroup for tree rooting). The first steps are to clone this repo onto your machine `git clone git@github.com:Ulthran/ShotgunUnifrac.git` and then install conda and snakemake (guides linked in README). Next we want to prepare a list of the genomes we want to use to build our tree with. These genomes can come from NCBI or be stored locally, in this case we will get them all from NCBI with the following two files,
 
-### workflow/scripts/data/EX_TXIDS.txt
+### EX_TXIDS.txt
 
 ```
 7
 9
-11
-14
-17
-19
-21
-23
-24
-25
+2173
 ```
 
-### workflow/scripts/data/EX_GENES.txt
+### EX_ACCS.txt
 
 ```
-secE
-secG
+GCF_000218545.1
+GCF_000020965.1
 ```
 
-Once these files exist, it's time to curate the data for the tree building process. Run the following to install the genetools library:
+EX_TXIDS.txt contains three species level taxon ids, which correspond to Escherichia coli, Buchnera aphidicola, and Methanobrevibacter smithii, and EX_ACCS.txt contains two NCBI genome accessions, which correspond to Cellulomonas gilvus and Dictyoglomus thermophilum. Create these files on your machine and then run the following to install CorGE (Core Genes Extraction),
 
 ```
-cd workflow/scripts
+cd CorGE
 pip install .
 ```
 
-To download genomes from NCBI, extract genes from them, and merge those into a file per gene (which the input for the tree building part of the pipeline), we can run:
+To collect our genomes from NCBI, 
 
 ```
-genetools data/EX_TXIDS.txt -f data/EX_GENES.txt -m --write_config --remove_temp
+CorGE collect_genomes --ncbi_species EX_TXIDS.txt --ncbi_accessions EX_ACCS.txt ./
 ```
 
-where the `-f` option extracts each gene from the downloaded genomes, the `-m` option merges those into one file per gene, and the `--write-config` option outputs a config file for snakemake to build trees with. The `--remove-temp` flag removes any non-output files. Now we should have config.yml and run_assembly.txt (under output and data, respectively) and they should look something like this:
-
-### config.yml
+This tells CorGE to gather the species listed in EX_TXIDS.txt and the accessions listed in EX_ACCS.txt from NCBI and put them in the current directory. By default it will choose 2173 as the outgroup, enter None to use a different outgroup. You can also use local files, just add `--local /path/to/files` where you have matching .faa/.fna pairs of genomes. Once you've collected genomes, it's time to extract SCCGs,
 
 ```
-# Config file for tree building pipeline
-# Genes to build trees from
-GENES: ["secE", "secG", ]
+CorGE extract_genes ./
 ```
 
-### run_assembly.txt
+The ./ argument tells CorGE where to look for collected genomes from the previous step. We could also specify an output directory and tell the program to output nucleotide sequences instead of proteins. This step also writes a config.yml for the next step of the process where we build trees based on each of the extracted genes and then merge them together. To do this,
 
 ```
-assembly_accession	bioproject	biosample	wgs_master	refseq_category	taxid	species_taxid	organism_name	infraspecific_name	isolate	version_status	assembly_level	release_type	genome_rep	seq_rel_date	asm_name	submitter	gbrs_paired_asm	paired_asm_comp	ftp_path	excluded_from_refseq	relation_to_type_material	asm_not_live_date
-GCF_001735525.1	PRJNA224116	SAMN05384437	MCBT00000000.1	representative genome	23	23	Shewanella colwelliana	strain=CSB03KR		latest	Scaffold	Major	Full	2016/09/19	ASM173552v1	Chonnam National University	GCA_001735525.1	identical	https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/001/735/525/GCF_001735525.1_ASM173552v1			na
-GCF_016406325.1	PRJNA224116	SAMN17120581		representative genome	24	24	Shewanella putrefaciens	strain=ATCC 8071		latest	Complete Genome	Major	Full	2020/12/27	ASM1640632v1	Ocean University of China	GCA_016406325.1	identical	https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/016/406/325/GCF_016406325.1_ASM1640632v1		assembly from type material	na
-GCF_007197645.1	PRJNA224116	SAMN12272628	VKGK00000000.1	representative genome	25	25	Shewanella hanedai	strain=JCM 20706		latest	Contig	Major	Full	2019/07/20	ASM719764v1	Third Institute of Oceanography, State of Oceanic Administration	GCA_007197645.1	identical	https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/007/197/645/GCF_007197645.1_ASM719764v1		assembly from type material	na
-GCF_001375595.1	PRJNA224116	SAMEA3309515	CVJQ00000000.1	representative genome	31967	21	Phenylobacterium immobile (ATCC 35973)	strain=(strain E)		latest	Contig	Major	Full	2015/04/06	Draft genome of P. immobile strain E (DSM 1986)	Institute of Technical Biochemistry	GCA_001375595.1	identical	https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/001/375/595/GCF_001375595.1_Draft_genome_of_P._immobile_strain_E_DSM_1986_			na
-GCA_000009605.1	PRJNA245	SAMD00061095		na	107806	9	Buchnera aphidicola str. APS (Acyrthosiphon pisum)		Tokyo1998	latest	Complete Genome	Major	Full	2004/05/11	ASM960v1	Rikken GSC	GCF_000009605.1	identical	https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/000/009/605/GCA_000009605.1_ASM960v1			na
-GCF_000020965.1	PRJNA224116	SAMN02603928		representative genome	309799	14	Dictyoglomus thermophilum H-6-12	strain=H-6-12; ATCC 35947		latest	Complete Genome	Major	Full	2008/09/26	ASM2096v1	The J. Craig Venter Institute	GCA_000020965.1	identical	https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/020/965/GCF_000020965.1_ASM2096v1		assembly from type material	na
-GCF_000012885.1	PRJNA224116	SAMN02598295		representative genome	338963	19	Syntrophotalea carbinolica DSM 2380	strain=DSM 2380		latest	Complete Genome	Major	Full	2006/03/30	ASM1288v1	DOE Joint Genome Institute	GCA_000012885.1	identical	https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/012/885/GCF_000012885.1_ASM1288v1		assembly from type material	na
-GCF_000010525.1	PRJNA224116	SAMD00060925		representative genome	438753	7	Azorhizobium caulinodans ORS 571	strain=ORS 571		latest	Complete Genome	Major	Full	2007/10/16	ASM1052v1	University of Tokyo	GCA_000010525.1	identical	https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/010/525/GCF_000010525.1_ASM1052v1		assembly from type material	na
-GCF_000218545.1	PRJNA224116	SAMN02232005		representative genome	593907	11	Cellulomonas gilvus ATCC 13127	strain=ATCC 13127		latest	Complete Genome	Major	Full	2011/06/15	ASM21854v1	US DOE Joint Genome Institute	GCA_000218545.1	identical	https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/218/545/GCF_000218545.1_ASM21854v1		assembly from type material	na
-GCF_000378225.1	PRJNA224116	SAMN02440991	ARJW00000000.1	representative genome	1122236	17	Methylophilus methylotrophus DSM 46235 = ATCC 53528	strain=ATCC 53528		latest	Scaffold	Major	Full	2013/04/23	ASM37822v1	DOE Joint Genome Institute	GCA_000378225.1	identical	https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/378/225/GCF_000378225.1_ASM37822v1		assembly from type material	na
+snakemake all -c --use-conda --conda-prefix .snakemake/
 ```
 
-Once these are created, we can run the second half of the pipeline and generate a phylogenetic tree. First, move the workflow/scripts/output/merged-sequences directory to merged-sequences and the config file to the base dir:
-
-```
-cd ../..                    <-- this should bring us to the base ShotgunUnifrac directory
-mv workflow/scripts/output/merged-sequences merged-sequences
-mv workflow/scripts/output/config.yml .
-```
-
-Now we can run:
-
-```
-snakemake -c --use-conda
-```
-
-This should create your output, a file called `RAxML_rootedTree.final` which looks something like this:
-
-```
-((19:0.689155,((21:0.416701,11:0.612116):0.114843,(7:0.455601,33:0.559914):0.039005):0.235916):0.202943, (17:0.616820,(((24:0.000002,9:1.098039):0.105191,(23:0.097124,25:0.127424):0.080545):0.422468,14:0.975004):0.048088):0.000000);
-```
+This should create your output, a file called `RAxML_outgroupRootedTree.final`.
