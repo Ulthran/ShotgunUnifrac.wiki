@@ -1,3 +1,5 @@
+NOTE: Docs have been moved to ReadTheDocs [here](https://shotgununifrac.readthedocs.io/en/latest/quickstart.html). This wiki will no longer be maintained/updated.
+
 In this example we'll be building a phylogenetic tree for Escherichia coli, Buchnera aphidicola, Cellulomonas gilvus, Dictyoglomus thermophilum, and Methanobrevibacter smithii (a randomly selected group of gut bacteria plus Methanobrevibacter smithii as an outgroup for tree rooting). The first steps are to clone this repo onto your machine `git clone git@github.com:Ulthran/ShotgunUnifrac.git` and then install conda and snakemake (guides linked in README).
 
 ### CorGE collect_genomes & extract_genes
